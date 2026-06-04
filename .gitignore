@@ -1,0 +1,11 @@
+# Ignore generated data layers
+/data/bronze/raw_weather_telemetry/
+/data/silver/
+/data/gold/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+
+# Spark warehouse
+/target/
