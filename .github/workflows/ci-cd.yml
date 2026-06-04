@@ -1,0 +1,81 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feature/*
+  pull_request:
+    branches:
+      - develop
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest pyspark
+    
+    - name: Run Python syntax check
+      run: |
+        python -m py_compile scripts/ingest_to_bronze.py
+        python -m py_compile scripts/process_lake.py
+        python -m py_compile scripts/utils.py
+    
+    - name: Lint with flake8
+      run: |
+        pip install flake8
+        flake8 scripts/ --count --select=E9,F63,F7,F82 --show-source --statistics || true
+    
+    - name: Test imports
+      run: |
+        python -c "from pyspark.sql import SparkSession; print('PySpark imported successfully')"
+
+  docker-build:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+    
+    - name: Build Docker image
+      run: |
+        docker build -t regional-csa-data-lake:${{ github.sha }} .
+    
+    - name: Verify Docker image
+      run: |
+        docker image ls | grep regional-csa-data-lake
+
+  deploy:
+    needs: docker-build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Deploy notification
+      run: |
+        echo "Deployment to Kubernetes would occur here"
+        echo "Using manifests in k8s/ directory"
+        echo "kubectl apply -f k8s/"

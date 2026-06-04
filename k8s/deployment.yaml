@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: csa-data-ingest
+  namespace: default
+  labels:
+    app: csa-data-ingest
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: csa-data-ingest
+  template:
+    metadata:
+      labels:
+        app: csa-data-ingest
+    spec:
+      containers:
+      - name: ingest
+        image: regional-csa-data-lake:latest
+        imagePullPolicy: IfNotPresent
+        envFrom:
+        - configMapRef:
+            name: csa-data-lake-config
+        volumeMounts:
+        - name: data-volume
+          mountPath: /app/data
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "2"
+            memory: "2Gi"
+      volumes:
+      - name: data-volume
+        emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: csa-data-process
+  namespace: default
+  labels:
+    app: csa-data-process
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: csa-data-process
+  template:
+    metadata:
+      labels:
+        app: csa-data-process
+    spec:
+      containers:
+      - name: process
+        image: regional-csa-data-lake:latest
+        imagePullPolicy: IfNotPresent
+        command: ["python", "scripts/process_lake.py"]
+        envFrom:
+        - configMapRef:
+            name: csa-data-lake-config
+        ports:
+        - containerPort: 4040
+          name: spark-ui
+        volumeMounts:
+        - name: data-volume
+          mountPath: /app/data
+        resources:
+          requests:
+            cpu: "1"
+            memory: "1Gi"
+          limits:
+            cpu: "4"
+            memory: "4Gi"
+      volumes:
+      - name: data-volume
+        emptyDir: {}

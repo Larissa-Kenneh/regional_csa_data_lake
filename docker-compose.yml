@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # Data ingestion service (Bronze layer)
+  data-ingest:
+    build: .
+    container_name: csa-data-ingest
+    environment:
+      - PYSPARK_PYTHON=/usr/bin/python3
+      - PYSPARK_DRIVER_PYTHON=/usr/bin/python3
+    volumes:
+      - ./data:/app/data
+      - ./scripts:/app/scripts
+    command: python scripts/ingest_to_bronze.py
+    networks:
+      - csa-network
+
+  # Data processing service (Silver/Gold layers)
+  data-process:
+    build: .
+    container_name: csa-data-process
+    environment:
+      - PYSPARK_PYTHON=/usr/bin/python3
+      - PYSPARK_DRIVER_PYTHON=/usr/bin/python3
+    volumes:
+      - ./data:/app/data
+      - ./scripts:/app/scripts
+    depends_on:
+      - data-ingest
+    command: python scripts/process_lake.py
+    networks:
+      - csa-network
+    ports:
+      - "4040:4040"  # Spark UI
+
+networks:
+  csa-network:
+    driver: bridge

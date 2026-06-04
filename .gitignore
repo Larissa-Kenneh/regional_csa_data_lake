@@ -6,6 +6,23 @@
 # Python artifacts
 __pycache__/
 *.py[cod]
+*.egg-info/
+dist/
+build/
 
 # Spark warehouse
 /target/
+
+# Docker
+.docker/
+.dockerignore
+
+# Kubernetes
+kubeconfig
+.kube/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
